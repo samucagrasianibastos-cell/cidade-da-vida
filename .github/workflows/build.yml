@@ -1,0 +1,24 @@
+name: Gerar APK
+on: [push, workflow_dispatch]
+
+jobs:
+  apk:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - run: |
+          test -f main.py || mv cidade_da_vida*.py main.py
+          sudo apt-get update
+          sudo apt-get install -y git zip unzip openjdk-17-jdk autoconf libtool pkg-config zlib1g-dev libncurses-dev cmake libffi-dev libssl-dev automake autopoint gettext
+          pip install buildozer setuptools cython==0.29.34
+          buildozer init
+          sed -i 's/^title = .*/title = Cidade da Vida/; s/^package.name = .*/package.name = cidadedavida/; s/^orientation = .*/orientation = landscape/; s/^fullscreen = .*/fullscreen = 1/; s/# android.accept_sdk_license = False/android.accept_sdk_license = True/' buildozer.spec
+          sed -i '/^\[app\]/a android.permissions = INTERNET,RECORD_AUDIO' buildozer.spec
+          buildozer android debug
+      - uses: actions/upload-artifact@v7
+        with:
+          name: apk
+          path: bin/*.apk
